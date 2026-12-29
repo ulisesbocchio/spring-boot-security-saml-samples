@@ -22,6 +22,12 @@ All integration tests run completely offline using `spring-boot-security-saml-te
 
 ## Running Tests
 
+Against the released library version pinned in `pom.xml` (runs all 7 modules' fast integration/smoke tests):
+
+```sh
+mvn -B -ntp test
+```
+
 Against a locally built sibling checkout of `spring-boot-security-saml`:
 
 ```sh
