@@ -45,48 +45,28 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
-          PINNED_POM: ${{ github.workspace }}/pom.xml
         run: |
-          resolve_branch() {
-            local target="$1"
-            local st=0
-            local out
-            out=$(git ls-remote --exit-code --heads https://github.com/ulisesbocchio/spring-boot-security-saml.git "refs/heads/$target") || st=$?
-            case "$st" in
-              0)
-                read -r sha ref <<< "$out"
-                [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && [ "$ref" = "refs/heads/$target" ] || exit 1
-                printf 'ref=%s\n' "$sha" >> "$GITHUB_OUTPUT"
-                printf 'Selected library branch %s at %s\n' "$target" "$sha"
-                return 0
-                ;;
-              2) return 2 ;;
-              *)
-                echo "::error::Library branch lookup failed (exit $st); refusing a silent release fallback."
-                exit "$st"
-                ;;
-            esac
-          }
-
           status=0
-          resolve_branch "$BRANCH" || status=$?
-          if [ "$status" -eq 2 ]; then
-            if [ "$BRANCH" = "master" ]; then
-              echo "::error::Library master was not found."
-              exit 1
-            fi
-            if [ -f "${PINNED_POM:-}" ] && grep -q '<spring.boot.security.saml.version>.*-SNAPSHOT</spring.boot.security.saml.version>' "$PINNED_POM"; then
-              echo "No matching library branch and pom.xml pins a SNAPSHOT; falling back to library master."
-              master_status=0
-              resolve_branch "master" || master_status=$?
-              if [ "$master_status" -ne 0 ]; then
+          out=$(git ls-remote --exit-code --heads https://github.com/ulisesbocchio/spring-boot-security-saml.git "refs/heads/$BRANCH") || status=$?
+          case "$status" in
+            0)
+              read -r sha ref <<< "$out"
+              [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && [ "$ref" = "refs/heads/$BRANCH" ] || exit 1
+              printf 'ref=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+              printf 'Selected library branch %s at %s\n' "$BRANCH" "$sha"
+              ;;
+            2)
+              if [ "$BRANCH" = "master" ]; then
                 echo "::error::Library master was not found."
                 exit 1
               fi
-            else
               echo "No matching library branch; using the release pinned in pom.xml."
-            fi
-          fi
+              ;;
+            *)
+              echo "::error::Library branch lookup failed (exit $status); refusing a silent release fallback."
+              exit "$status"
+              ;;
+          esac
       - name: Checkout spring-boot-security-saml on branch ${{ steps.library_ref.outputs.ref }}
         if: steps.library_ref.outputs.ref != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -120,7 +100,8 @@ jobs:
             printf 'Testing released library %s\n' "$version"
           fi
           mvn -B -ntp test --file pom.xml "${version_args[@]}"
-      # Keeps locally built library snapshots out of the cache, so a later run can only get them by building them.
-      - name: Remove locally installed spring-boot-security-saml snapshots
-        if: always()
-        run: find ~/.m2/repository/com/github/ulisesbocchio -maxdepth 2 -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true
+      # Keeps locally built library artifacts (snapshot or non-snapshot) out of the cache, so a later release run
+      # always downloads the published artifact from Maven Central.
+      - name: Remove locally installed spring-boot-security-saml artifacts
+        if: always() && steps.library_ref.outputs.ref != ''
+        run: rm -rf ~/.m2/repository/com/github/ulisesbocchio/spring-boot-security-saml*

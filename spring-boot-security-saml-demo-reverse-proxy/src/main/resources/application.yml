@@ -1,6 +1,6 @@
 saml:
   sso:
-    default-success-url: /app
+    default-success-url: https://app.example.com/portal/app
     proxy:
       enabled: true
       base-url: https://app.example.com/portal
