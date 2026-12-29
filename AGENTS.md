@@ -24,7 +24,14 @@ mvn -B -ntp test "-Dspring.boot.security.saml.version=$LIBRARY_VERSION"
 ```
 
 ## Sample map
-- `spring-boot-security-saml-demo-starter`: minimal starter integration exercising Spring Boot 4 auto-configuration, `saml.sso.*` properties, SAML2 login redirect, and dynamic SP metadata generation with ephemeral runtime credentials.
+There are currently 6 modules, listed in the root POM:
+
+- `spring-boot-security-saml-demo-starter`: minimal starter integration exercising Spring Boot 4 auto-configuration, `saml.sso.*` properties, end-to-end signed SAML2 SSO, and dynamic SP metadata generation.
+- `spring-boot-security-saml-demo-dsl`: explicit `@EnableSAMLSSO` without the starter, `SamlServiceProviderCustomizer` route authorization (`/admin/**`), and verified CSRF protection.
+- `spring-boot-security-saml-demo-multi-idp`: multi-IdP discovery (`/idpselection`), `IdpDiscoveryService`, `RefreshingRelyingPartyRegistrationRepository`, and signed SSO through multiple IdPs.
+- `spring-boot-security-saml-demo-user-authorities`: `@SAMLUser`, `username-attribute`, `allowed-authorities` allowlisting, `UserDetailsService` role merging, and locked-account rejection.
+- `spring-boot-security-saml-demo-credentials-encrypted`: `Saml2CredentialLoader` (encrypted PKCS#8 PEM + PKCS#12 keystore), EC IdP signing, and AES-256-GCM + RSA-OAEP encrypted SAML 2.0 assertions.
+- `spring-boot-security-saml-demo-reverse-proxy`: `saml.sso.proxy.*` trusted external base-URL resolution across SP metadata, AuthnRequest, and ACS `Destination` verification.
 
 ## Testing and change discipline
 - Use JUnit Jupiter, Spring Boot Test (`@SpringBootTest` + `@AutoConfigureMockMvc`), and AssertJ.

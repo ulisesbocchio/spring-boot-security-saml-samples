@@ -1,0 +1,12 @@
+saml:
+  sso:
+    default-success-url: /account
+    default-failure-url: /error
+    user:
+      username-attribute: email
+      authority-attributes:
+        - groups
+      allowed-authorities:
+        - ROLE_ENGINEERING
+        - ROLE_AUDITOR
+      use-user-details-service: true

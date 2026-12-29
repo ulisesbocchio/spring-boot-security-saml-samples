@@ -1,0 +1,8 @@
+saml:
+  sso:
+    default-success-url: /app
+    proxy:
+      enabled: true
+      base-url: https://app.example.com/portal
+      allowed-redirect-hosts:
+        - app.example.com

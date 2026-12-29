@@ -1,0 +1,7 @@
+saml:
+  sso:
+    default-success-url: /vault
+    credentials:
+      min-rsa-key-bits: 2048
+      min-ec-key-bits: 256
+      verify-key-pair-match: true
