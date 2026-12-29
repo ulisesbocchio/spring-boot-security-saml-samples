@@ -1,8 +1,8 @@
 [← Sample Catalog](../README.md#sample-catalog) · [Library Guide: Multi-IdP & Discovery](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/how-to/multi-idp-and-discovery.md)
 
-# Multi-IdP Discovery & Dynamic Refresh Demo (`spring-boot-security-saml-demo-multi-idp`)
+# Multi-IdP Discovery Demo (`spring-boot-security-saml-demo-multi-idp`)
 
-Demonstrates serving multiple SAML 2.0 Identity Providers from a single Service Provider with a custom discovery endpoint (`/idpselection`), human-friendly IdP display names, and TTL-cached metadata refresh via `RefreshingRelyingPartyRegistrationRepository`.
+Demonstrates serving multiple SAML 2.0 Identity Providers from a single Service Provider with a custom discovery endpoint (`/idpselection`) and human-friendly IdP display names. Its integration test (`MultiIdpDemoApplicationTests`) also exercises wiring two IdPs behind a TTL-cached `RefreshingRelyingPartyRegistrationRepository`.
 
 - **Dependency:** `spring-boot-security-saml-starter`
 - **Activation:** Automatic via starter + `saml.sso.discovery.enabled: true`

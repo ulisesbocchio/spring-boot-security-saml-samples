@@ -75,7 +75,7 @@ Launch the self-contained SP (`http://127.0.0.1:8080`) + embedded loopback HTTP 
 mvn -pl spring-boot-security-saml-demo-browser-e2e spring-boot:run
 ```
 
-> **Note:** All sample modules use ephemeral runtime-generated credentials for local demonstration and verification. Never deploy the embedded loopback IdP demo in production.
+> **Note:** The integration test suites and `spring-boot-security-saml-demo-browser-e2e` generate ephemeral credentials at runtime; running the other standalone samples via `spring-boot:run` requires supplying your own `spring.security.saml2.relyingparty.*` configuration (see each sample's `README.md`). Never deploy the embedded loopback IdP demo in production.
 
 ---
 
@@ -85,7 +85,7 @@ mvn -pl spring-boot-security-saml-demo-browser-e2e spring-boot:run
 |---|---|
 | Add `spring-boot-security-saml-starter` with minimal boilerplate | [`spring-boot-security-saml-demo-starter`](spring-boot-security-saml-demo-starter/README.md) |
 | Use `@EnableSAMLSSO` explicitly with `SamlServiceProviderCustomizer` role rules & CSRF | [`spring-boot-security-saml-demo-dsl`](spring-boot-security-saml-demo-dsl/README.md) |
-| Support multiple IdPs with `/idpselection` discovery and live metadata refresh | [`spring-boot-security-saml-demo-multi-idp`](spring-boot-security-saml-demo-multi-idp/README.md) |
+| Support multiple IdPs with `/idpselection` discovery and custom display names | [`spring-boot-security-saml-demo-multi-idp`](spring-boot-security-saml-demo-multi-idp/README.md) |
 | Map SAML attributes to `@SAMLUser`, allowlist roles, and bridge `UserDetailsService` | [`spring-boot-security-saml-demo-user-authorities`](spring-boot-security-saml-demo-user-authorities/README.md) |
 | Load encrypted PKCS#8 PEM + PKCS#12 keys and decrypt AES-256-GCM assertions | [`spring-boot-security-saml-demo-credentials-encrypted`](spring-boot-security-saml-demo-credentials-encrypted/README.md) |
 | Run behind a TLS-terminating reverse proxy or load balancer | [`spring-boot-security-saml-demo-reverse-proxy`](spring-boot-security-saml-demo-reverse-proxy/README.md) |
@@ -99,7 +99,7 @@ mvn -pl spring-boot-security-saml-demo-browser-e2e spring-boot:run
 |---|---|---|---|
 | [`spring-boot-security-saml-demo-starter`](spring-boot-security-saml-demo-starter/README.md) | `spring-boot-security-saml-starter` | Zero-boilerplate starter auto-configuration, `saml.sso.*` defaults, SP metadata XML, and end-to-end signed SAML 2.0 SSO. | [Your First SAML 2.0 App](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/tutorials/first-saml2-app.md) |
 | [`spring-boot-security-saml-demo-dsl`](spring-boot-security-saml-demo-dsl/README.md) | `spring-boot-security-saml` | Explicit `@EnableSAMLSSO` (without starter), `SamlServiceProviderCustomizer` role rules (`/admin/**`), `@SAMLUser`, and preserved CSRF protection on POST routes. | [Extension Points & Beans](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/reference/extension-points-and-beans.md) |
-| [`spring-boot-security-saml-demo-multi-idp`](spring-boot-security-saml-demo-multi-idp/README.md) | `spring-boot-security-saml-starter` | Multi-IdP discovery page (`/idpselection`) via `IdpDiscoveryService`, custom display names, `RefreshingRelyingPartyRegistrationRepository`, and signed SSO through multiple IdPs. | [Multi-IdP & Discovery](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/how-to/multi-idp-and-discovery.md) |
+| [`spring-boot-security-saml-demo-multi-idp`](spring-boot-security-saml-demo-multi-idp/README.md) | `spring-boot-security-saml-starter` | Multi-IdP discovery page (`/idpselection`) via `IdpDiscoveryService` and custom display names (with `RefreshingRelyingPartyRegistrationRepository` wired in integration tests). | [Multi-IdP & Discovery](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/how-to/multi-idp-and-discovery.md) |
 | [`spring-boot-security-saml-demo-user-authorities`](spring-boot-security-saml-demo-user-authorities/README.md) | `spring-boot-security-saml-starter` | `@SAMLUser`, `username-attribute` override (`email`), `allowed-authorities` allowlisting, `UserDetailsService` local role merging, and rejection of locked local accounts. | [Mapping Users & Roles](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/how-to/mapping-users-and-roles.md) |
 | [`spring-boot-security-saml-demo-credentials-encrypted`](spring-boot-security-saml-demo-credentials-encrypted/README.md) | `spring-boot-security-saml-starter` | `Saml2CredentialLoader` loading encrypted PKCS#8 PEM + PKCS#12 keystore credentials with EC IdP signing and AES-256-GCM + RSA-OAEP encrypted SAML assertions. | [Certificates & Key Rotation](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/how-to/certificates-and-key-rotation.md) |
 | [`spring-boot-security-saml-demo-reverse-proxy`](spring-boot-security-saml-demo-reverse-proxy/README.md) | `spring-boot-security-saml-starter` | `saml.sso.proxy.*` trusted external `https://` base-URL resolution consistently across SP metadata XML, `AuthnRequest` ACS URL, and ACS response `Destination` validation. | [Behind a Load Balancer](https://github.com/ulisesbocchio/spring-boot-security-saml/blob/master/docs/how-to/behind-load-balancer.md) |

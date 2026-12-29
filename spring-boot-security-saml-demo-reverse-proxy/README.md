@@ -29,7 +29,9 @@ mvn -B -ntp -pl spring-boot-security-saml-demo-reverse-proxy -am test
 
 ## Running Locally Against Your Own IdP
 
+Update `saml.sso.proxy.base-url`, `saml.sso.proxy.allowed-redirect-hosts`, and `saml.sso.default-success-url` in [`application.yml`](src/main/resources/application.yml) (or pass them via `--` arguments) to match your public proxy URL alongside your IdP metadata:
+
 ```bash
 mvn -pl spring-boot-security-saml-demo-reverse-proxy spring-boot:run \
-  -Dspring-boot.run.arguments="--spring.security.saml2.relyingparty.registration.edge.assertingparty.metadata-uri=https://your-idp.example.com/metadata"
+  -Dspring-boot.run.arguments="--spring.security.saml2.relyingparty.registration.edge.assertingparty.metadata-uri=https://your-idp.example.com/metadata --saml.sso.proxy.base-url=https://your-app.example.com/portal --saml.sso.proxy.allowed-redirect-hosts=your-app.example.com --saml.sso.default-success-url=https://your-app.example.com/portal/app"
 ```
