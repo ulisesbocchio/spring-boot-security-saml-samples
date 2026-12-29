@@ -29,7 +29,7 @@ class LibrarySelectionTest(unittest.TestCase):
             git = root / "git"
             git.write_text(
                 "#!/bin/bash\n"
-                '[ "$1" = "ls-remote" ] || exit 99\n'
+                '[ "$1" = "ls-remote" ] && [ "$5" = "refs/heads/$BRANCH" ] || exit 99\n'
                 'if [ "$FAKE_STATUS" = 0 ]; then\n'
                 '  printf "%s\\t%s\\n" "$FAKE_SHA" "$FAKE_REF"\n'
                 "fi\n"
@@ -67,7 +67,7 @@ class LibrarySelectionTest(unittest.TestCase):
         result, output = self.select("feature-without-library-branch", status=2)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(output, "")
-        self.assertIn("using the release pinned in pom.xml", result.stdout)
+        self.assertIn("using the version pinned in pom.xml", result.stdout)
 
     def test_missing_master_is_an_error(self):
         result, output = self.select("master", status=2)

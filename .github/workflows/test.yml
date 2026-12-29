@@ -60,7 +60,7 @@ jobs:
                 echo "::error::Library master was not found."
                 exit 1
               fi
-              echo "No matching library branch; using the release pinned in pom.xml."
+              echo "No matching library branch; using the version pinned in pom.xml."
               ;;
             *)
               echo "::error::Library branch lookup failed (exit $status); refusing a silent release fallback."
