@@ -1,0 +1,6 @@
+saml:
+  sso:
+    default-success-url: /home
+    permit-all-paths:
+      - /
+      - /error
