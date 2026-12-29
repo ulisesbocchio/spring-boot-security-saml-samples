@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+demo:
+  idp:
+    port: 19090
+
+saml:
+  sso:
+    authorize-any-request-authenticated: false
+    default-success-url: /protected
+    logout-success-url: /?loggedOut=true
+    metadata-enabled: true
+    single-logout-enabled: true
+    permit-all-paths:
+      - /
+      - /error
+    discovery:
+      enabled: true
+      login-page: /idpselection
+      display-names:
+        okta: Okta Demo IdP (POST + Encrypted)
+        entra: Entra Demo IdP (Redirect)
+    user:
+      username-attribute: email
+      authority-attributes:
+        - groups
+    authn-request:
+      issuer: urn:demo:browser-e2e-issuer
+      force-authn: true
+    metadata:
+      attribute-consuming-service:
+        service-name: Browser E2E SAML SP
+        requested-attributes:
+          - name: email
+            friendly-name: Email
+            required: true
+          - name: groups
+            friendly-name: Groups
+            required: false

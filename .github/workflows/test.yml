@@ -105,3 +105,94 @@ jobs:
       - name: Remove locally installed spring-boot-security-saml artifacts
         if: always() && steps.library_ref.outputs.ref != ''
         run: rm -rf ~/.m2/repository/com/github/ulisesbocchio/spring-boot-security-saml*
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: Browser E2E (Chromium / Java 21)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Java 21 temurin
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          show-download-progress: true
+      - name: Select spring-boot-security-saml commit
+        id: library_ref
+        working-directory: ${{ runner.temp }}
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          status=0
+          out=$(git ls-remote --exit-code --heads https://github.com/ulisesbocchio/spring-boot-security-saml.git "refs/heads/$BRANCH") || status=$?
+          case "$status" in
+            0)
+              read -r sha ref <<< "$out"
+              [[ "$sha" =~ ^[0-9a-f]{40}$ ]] && [ "$ref" = "refs/heads/$BRANCH" ] || exit 1
+              printf 'ref=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+              printf 'Selected library branch %s at %s\n' "$BRANCH" "$sha"
+              ;;
+            2)
+              if [ "$BRANCH" = "master" ]; then
+                echo "::error::Library master was not found."
+                exit 1
+              fi
+              echo "No matching library branch; using the version pinned in pom.xml."
+              ;;
+            *)
+              echo "::error::Library branch lookup failed (exit $status); refusing a silent release fallback."
+              exit "$status"
+              ;;
+          esac
+      - name: Checkout spring-boot-security-saml on branch ${{ steps.library_ref.outputs.ref }}
+        if: steps.library_ref.outputs.ref != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ulisesbocchio/spring-boot-security-saml
+          path: spring-boot-security-saml
+          ref: ${{ steps.library_ref.outputs.ref }}
+          persist-credentials: false
+      - name: Cache Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pom.xml', 'spring-boot-security-saml-demo-browser-e2e/pom.xml') }}
+          restore-keys: playwright-${{ runner.os }}-
+      - name: Build and install spring-boot-security-saml
+        if: steps.library_ref.outputs.ref != ''
+        run: |
+          mvn -B -ntp install --file spring-boot-security-saml/pom.xml
+          version=$(mvn --file spring-boot-security-saml/pom.xml help:evaluate -Dexpression=project.version -q -DforceStdout)
+          sha=$(git -C spring-boot-security-saml rev-parse HEAD)
+          printf 'Testing built library %s at %s\n' "$version" "$sha"
+          printf 'LIBRARY_VERSION_ARG=-Dspring.boot.security.saml.version=%s\n' "$version" >> "$GITHUB_ENV"
+      - name: Install Playwright Chromium and system dependencies
+        run: |
+          version_args=()
+          if [ -n "${LIBRARY_VERSION_ARG:-}" ]; then
+            version_args+=("$LIBRARY_VERSION_ARG")
+          fi
+          mvn -B -ntp -pl spring-boot-security-saml-demo-browser-e2e test-compile exec:java \
+            "${version_args[@]}" \
+            -Dexec.classpathScope=test \
+            -Dexec.mainClass=com.microsoft.playwright.CLI \
+            -Dexec.args="install --with-deps chromium"
+      - name: Run real-browser Playwright E2E tests
+        run: |
+          version_args=()
+          if [ -n "${LIBRARY_VERSION_ARG:-}" ]; then
+            version_args+=("$LIBRARY_VERSION_ARG")
+          fi
+          mvn -B -ntp test -pl spring-boot-security-saml-demo-browser-e2e -Pbrowser-e2e "${version_args[@]}"
+      - name: Remove locally installed spring-boot-security-saml artifacts
+        if: always() && steps.library_ref.outputs.ref != ''
+        run: rm -rf ~/.m2/repository/com/github/ulisesbocchio/spring-boot-security-saml*

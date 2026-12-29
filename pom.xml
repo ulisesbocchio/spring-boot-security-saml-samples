@@ -17,6 +17,8 @@
         <spring.boot.version>4.2.0</spring.boot.version>
         <maven.compiler.version>3.16.0</maven.compiler.version>
         <spring.boot.security.saml.version>2.1.0</spring.boot.security.saml.version>
+        <playwright.version>1.66.1</playwright.version>
+        <exec.maven.plugin.version>3.8.0</exec.maven.plugin.version>
     </properties>
 
     <modules>
@@ -26,6 +28,7 @@
         <module>spring-boot-security-saml-demo-user-authorities</module>
         <module>spring-boot-security-saml-demo-credentials-encrypted</module>
         <module>spring-boot-security-saml-demo-reverse-proxy</module>
+        <module>spring-boot-security-saml-demo-browser-e2e</module>
     </modules>
 
     <issueManagement>
@@ -87,6 +90,11 @@
                     <configuration>
                         <mainClass>${start-class}</mainClass>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>${exec.maven.plugin.version}</version>
                 </plugin>
             </plugins>
         </pluginManagement>

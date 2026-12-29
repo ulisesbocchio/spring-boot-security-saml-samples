@@ -18,6 +18,7 @@ All integration tests run completely offline using `spring-boot-security-saml-te
 | `spring-boot-security-saml-demo-user-authorities` | `@SAMLUser`, `username-attribute` override, attribute-to-authority allowlisting, `UserDetailsService` local role merging, and rejection of locked local accounts. |
 | `spring-boot-security-saml-demo-credentials-encrypted` | `Saml2CredentialLoader` loading encrypted PKCS#8 PEM + PKCS#12 keystore credentials with EC IdP signing and AES-256-GCM + RSA-OAEP encrypted SAML assertions. |
 | `spring-boot-security-saml-demo-reverse-proxy` | `saml.sso.proxy.*` trusted external `https://` base-URL resolution consistently across SP metadata XML, AuthnRequest ACS URL, and ACS response `Destination` validation. |
+| `spring-boot-security-saml-demo-browser-e2e` | Self-contained runnable SP + embedded loopback HTTP SAML 2.0 IdP (`LocalHttpSamlIdpServer`) with real-Chromium Playwright E2E tests covering selective route protection, IdP discovery, HTTP-POST & HTTP-Redirect bindings, encrypted assertions, `AuthnRequest` customization, SP `AttributeConsumingService` metadata, and Single Logout (SLO). |
 
 ## Running Tests
 
@@ -27,6 +28,24 @@ Against a locally built sibling checkout of `spring-boot-security-saml`:
 mvn -B -ntp -f ../spring-boot-security-saml/pom.xml install -DskipTests
 LIBRARY_VERSION=$(mvn -q -f ../spring-boot-security-saml/pom.xml -DforceStdout help:evaluate -Dexpression=project.version)
 mvn -B -ntp test "-Dspring.boot.security.saml.version=$LIBRARY_VERSION"
+```
+
+### Real-Browser Playwright E2E Tests
+
+Run the real-Chromium E2E suite (runs automatically in CI on every PR and push):
+
+```sh
+mvn -B -ntp -pl spring-boot-security-saml-demo-browser-e2e test-compile exec:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.microsoft.playwright.CLI \
+  -Dexec.args="install chromium"
+mvn -B -ntp test -pl spring-boot-security-saml-demo-browser-e2e -Pbrowser-e2e
+```
+
+Or start the interactive demo locally (SP on `http://127.0.0.1:8080`, built-in IdP on `http://127.0.0.1:19090`) to click through SSO and SLO in your own browser:
+
+```sh
+mvn -pl spring-boot-security-saml-demo-browser-e2e spring-boot:run
 ```
 
 ## License
