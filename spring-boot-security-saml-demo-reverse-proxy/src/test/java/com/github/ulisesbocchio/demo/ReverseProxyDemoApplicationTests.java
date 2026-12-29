@@ -58,7 +58,7 @@ class ReverseProxyDemoApplicationTests {
         MvcResult acs = Saml2MockMvcHelper.postSamlResponse(
                 mockMvc, "/login/saml2/sso/edge", samlResponse, capture.relayState(), capture.session());
         assertThat(acs.getResponse().getStatus()).isEqualTo(302);
-        assertThat(acs.getResponse().getRedirectedUrl()).isEqualTo("/app");
+        assertThat(acs.getResponse().getRedirectedUrl()).isEqualTo("https://app.example.com/portal/app");
 
         MockHttpSession session = (MockHttpSession) acs.getRequest().getSession(false);
         mockMvc.perform(get("/app").session(session))

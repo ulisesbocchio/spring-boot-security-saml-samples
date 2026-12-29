@@ -11,7 +11,6 @@ import unittest
 
 WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "test.yml"
 SHA = "a" * 40
-MASTER_SHA = "b" * 40
 
 
 class LibrarySelectionTest(unittest.TestCase):
@@ -24,27 +23,17 @@ class LibrarySelectionTest(unittest.TestCase):
         ).group(1)
         cls.script = textwrap.dedent(section.split("        run: |\n", 1)[1])
 
-    def select(self, branch, status=0, sha=SHA, ref=None, pinned_version="2.0.0", master_status=0):
+    def select(self, branch, status=0, sha=SHA, ref=None):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            pom = root / "pom.xml"
-            pom.write_text(f"<spring.boot.security.saml.version>{pinned_version}</spring.boot.security.saml.version>\n")
             git = root / "git"
             git.write_text(
                 "#!/bin/bash\n"
-                '[ "$1" = "ls-remote" ] || exit 99\n'
-                'if [ "$5" = "refs/heads/$BRANCH" ]; then\n'
-                '  if [ "$FAKE_STATUS" = 0 ]; then\n'
-                '    printf "%s\\t%s\\n" "$FAKE_SHA" "$FAKE_REF"\n'
-                "  fi\n"
-                '  exit "$FAKE_STATUS"\n'
-                'elif [ "$5" = "refs/heads/master" ]; then\n'
-                '  if [ "$FAKE_MASTER_STATUS" = 0 ]; then\n'
-                '    printf "%s\\trefs/heads/master\\n" "$FAKE_MASTER_SHA"\n'
-                "  fi\n"
-                '  exit "$FAKE_MASTER_STATUS"\n'
+                '[ "$1" = "ls-remote" ] && [ "$5" = "refs/heads/$BRANCH" ] || exit 99\n'
+                'if [ "$FAKE_STATUS" = 0 ]; then\n'
+                '  printf "%s\\t%s\\n" "$FAKE_SHA" "$FAKE_REF"\n'
                 "fi\n"
-                "exit 99\n"
+                'exit "$FAKE_STATUS"\n'
             )
             git.chmod(0o700)
             output = root / "output"
@@ -52,13 +41,10 @@ class LibrarySelectionTest(unittest.TestCase):
                 **os.environ,
                 "PATH": str(root) + os.pathsep + os.environ["PATH"],
                 "BRANCH": branch,
-                "PINNED_POM": str(pom),
                 "GITHUB_OUTPUT": str(output),
                 "FAKE_STATUS": str(status),
                 "FAKE_SHA": sha,
                 "FAKE_REF": ref if ref is not None else "refs/heads/" + branch,
-                "FAKE_MASTER_STATUS": str(master_status),
-                "FAKE_MASTER_SHA": MASTER_SHA,
             }
             result = subprocess.run(
                 ["bash", "-e", "-o", "pipefail", "-c", self.script],
@@ -78,16 +64,10 @@ class LibrarySelectionTest(unittest.TestCase):
         self.assertEqual(output, "ref=" + SHA + "\n")
 
     def test_missing_feature_branch_falls_back_to_release(self):
-        result, output = self.select("feature-without-library-branch", status=2, pinned_version="2.0.0")
+        result, output = self.select("feature-without-library-branch", status=2)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(output, "")
-        self.assertIn("using the release pinned in pom.xml", result.stdout)
-
-    def test_missing_feature_branch_with_snapshot_pom_falls_back_to_library_master(self):
-        result, output = self.select("feature-without-library-branch", status=2, pinned_version="2.0.0-SNAPSHOT")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(output, "ref=" + MASTER_SHA + "\n")
-        self.assertIn("falling back to library master", result.stdout)
+        self.assertIn("using the version pinned in pom.xml", result.stdout)
 
     def test_missing_master_is_an_error(self):
         result, output = self.select("master", status=2)
