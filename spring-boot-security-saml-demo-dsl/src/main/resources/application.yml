@@ -1,0 +1,10 @@
+saml:
+  sso:
+    default-success-url: /admin/panel
+    permit-all-paths:
+      - /
+      - /error
+      - /public/**
+    user:
+      authority-attributes:
+        - groups

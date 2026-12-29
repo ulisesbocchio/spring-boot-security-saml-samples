@@ -21,6 +21,11 @@
 
     <modules>
         <module>spring-boot-security-saml-demo-starter</module>
+        <module>spring-boot-security-saml-demo-dsl</module>
+        <module>spring-boot-security-saml-demo-multi-idp</module>
+        <module>spring-boot-security-saml-demo-user-authorities</module>
+        <module>spring-boot-security-saml-demo-credentials-encrypted</module>
+        <module>spring-boot-security-saml-demo-reverse-proxy</module>
     </modules>
 
     <issueManagement>

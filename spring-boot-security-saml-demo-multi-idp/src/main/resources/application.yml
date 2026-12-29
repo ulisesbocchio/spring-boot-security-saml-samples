@@ -1,0 +1,9 @@
+saml:
+  sso:
+    default-success-url: /whoami
+    discovery:
+      enabled: true
+      login-page: /idpselection
+      display-names:
+        okta: Okta Workforce
+        entra: Microsoft Entra ID

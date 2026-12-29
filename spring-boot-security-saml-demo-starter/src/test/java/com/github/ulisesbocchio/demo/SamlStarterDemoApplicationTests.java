@@ -1,5 +1,7 @@
 package com.github.ulisesbocchio.demo;
 
+import com.github.ulisesbocchio.spring.boot.security.saml.test.InMemorySamlTestIdp;
+import com.github.ulisesbocchio.spring.boot.security.saml.test.Saml2MockMvcHelper;
 import com.github.ulisesbocchio.spring.boot.security.saml.test.SamlTestCredentials;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,15 +10,14 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.saml2.provider.service.registration.InMemoryRelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
-import java.util.List;
-import java.util.Map;
-
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -29,6 +30,9 @@ class SamlStarterDemoApplicationTests {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private InMemorySamlTestIdp idp;
 
     @Test
     void publicEndpointIsAccessibleWithoutAuthentication() throws Exception {
@@ -45,17 +49,28 @@ class SamlStarterDemoApplicationTests {
     }
 
     @Test
-    void protectedEndpointReturnsPrincipalWhenAuthenticatedWithSaml2() throws Exception {
-        var auth = SamlTestCredentials.saml2Authentication(
-                "demo", "alice@example.org", Map.of("email", List.of("alice@example.org")), List.of());
+    void completesGenuineSignedSaml2SsoHandshakeEndToEnd() throws Exception {
+        Saml2MockMvcHelper.AuthnRequestCapture capture = Saml2MockMvcHelper.initiatePostSso(mockMvc, "demo");
+        String samlResponse = idp.responseBuilder()
+                .nameId("alice@example.org")
+                .audience("http://localhost/saml2/service-provider-metadata/demo")
+                .destination("http://localhost/login/saml2/sso/demo")
+                .inResponseTo(capture.requestId())
+                .buildBase64();
 
-        mockMvc.perform(get("/home").with(authentication(auth)))
+        MvcResult acs = Saml2MockMvcHelper.postSamlResponse(
+                mockMvc, "/login/saml2/sso/demo", samlResponse, capture.relayState(), capture.session());
+        assertThat(acs.getResponse().getStatus()).isEqualTo(302);
+        assertThat(acs.getResponse().getRedirectedUrl()).isEqualTo("/home");
+
+        MockHttpSession session = (MockHttpSession) acs.getRequest().getSession(false);
+        mockMvc.perform(get("/home").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string("Hello, alice@example.org"));
     }
 
     @Test
-    void serviceProviderMetadataEndpointReturnsSignedDescriptor() throws Exception {
+    void serviceProviderMetadataEndpointReturnsDescriptor() throws Exception {
         mockMvc.perform(get("/saml2/service-provider-metadata/demo"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("EntityDescriptor")))
@@ -66,10 +81,14 @@ class SamlStarterDemoApplicationTests {
     @TestConfiguration
     static class TestSamlConfig {
         @Bean
-        RelyingPartyRegistrationRepository relyingPartyRegistrationRepository() {
+        InMemorySamlTestIdp inMemorySamlTestIdp() {
+            return InMemorySamlTestIdp.create("https://demo-idp.example.org");
+        }
+
+        @Bean
+        RelyingPartyRegistrationRepository relyingPartyRegistrationRepository(InMemorySamlTestIdp idp) {
             SamlTestCredentials sp = SamlTestCredentials.generateRsa("CN=demo-sp");
-            SamlTestCredentials idp = SamlTestCredentials.generateRsa("CN=demo-idp");
-            return new InMemoryRelyingPartyRegistrationRepository(sp.relyingPartyRegistration("demo", idp));
+            return new InMemoryRelyingPartyRegistrationRepository(idp.relyingPartyRegistration("demo", sp));
         }
     }
 }
