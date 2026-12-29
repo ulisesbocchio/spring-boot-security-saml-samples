@@ -16,7 +16,7 @@
         <java.version>17</java.version>
         <spring.boot.version>4.2.0</spring.boot.version>
         <maven.compiler.version>3.16.0</maven.compiler.version>
-        <spring.boot.security.saml.version>2.0.0-SNAPSHOT</spring.boot.security.saml.version>
+        <spring.boot.security.saml.version>2.0.0</spring.boot.security.saml.version>
     </properties>
 
     <modules>
