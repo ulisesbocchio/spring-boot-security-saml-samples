@@ -38,7 +38,7 @@ mvn -B -ntp test "-Dspring.boot.security.saml.version=$LIBRARY_VERSION"
 
 ### Real-Browser Playwright E2E Tests
 
-Run the real-Chromium E2E suite (runs automatically in CI on every PR and push):
+Run the real-Chromium E2E suite (runs automatically in CI on pull requests and pushes to `master`):
 
 ```sh
 mvn -B -ntp -pl spring-boot-security-saml-demo-browser-e2e test-compile exec:java \
@@ -47,6 +47,8 @@ mvn -B -ntp -pl spring-boot-security-saml-demo-browser-e2e test-compile exec:jav
   -Dexec.args="install chromium"
 mvn -B -ntp test -pl spring-boot-security-saml-demo-browser-e2e -Pbrowser-e2e
 ```
+
+On a fresh Linux machine, pass `-Dexec.args="install --with-deps chromium"` (requires root/`sudo` to install Chromium's OS shared libraries, or provision those libraries separately).
 
 Or start the interactive demo locally (SP on `http://127.0.0.1:8080`, built-in IdP on `http://127.0.0.1:19090`) to click through SSO and SLO in your own browser:
 

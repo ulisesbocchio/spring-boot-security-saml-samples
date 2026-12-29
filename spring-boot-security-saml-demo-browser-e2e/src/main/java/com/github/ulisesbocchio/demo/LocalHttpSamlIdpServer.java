@@ -53,6 +53,8 @@ import java.util.zip.InflaterInputStream;
  */
 public final class LocalHttpSamlIdpServer implements AutoCloseable {
 
+    private static final int MAX_INFLATED_BYTES = 1024 * 1024;
+
     private final HttpServer server;
     private final String baseUrl;
     private final InMemorySamlTestIdp oktaIdp;
@@ -332,7 +334,10 @@ public final class LocalHttpSamlIdpServer implements AutoCloseable {
                 return false;
             }
             String host = uri.getHost();
-            return "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || "::1".equals(host);
+            return "127.0.0.1".equals(host)
+                    || "localhost".equalsIgnoreCase(host)
+                    || "::1".equals(host)
+                    || "[::1]".equals(host);
         } catch (IllegalArgumentException ex) {
             return false;
         }
@@ -349,7 +354,16 @@ public final class LocalHttpSamlIdpServer implements AutoCloseable {
         Inflater inflater = new Inflater(true);
         try (InflaterInputStream iis = new InflaterInputStream(new ByteArrayInputStream(compressed), inflater);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            iis.transferTo(out);
+            byte[] buf = new byte[8192];
+            int total = 0;
+            int n;
+            while ((n = iis.read(buf)) != -1) {
+                total += n;
+                if (total > MAX_INFLATED_BYTES) {
+                    throw new IOException("Inflated SAMLRequest exceeds " + MAX_INFLATED_BYTES + " bytes");
+                }
+                out.write(buf, 0, n);
+            }
             return out.toString(StandardCharsets.UTF_8);
         } finally {
             inflater.end();

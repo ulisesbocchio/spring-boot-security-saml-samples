@@ -21,7 +21,7 @@ This repository is the application-level integration-test suite for `spring-boot
 mvn -B -ntp test
 ```
 
-- Run the real-Chromium Playwright E2E test locally (installs Chromium once to `~/.cache/ms-playwright`):
+- Run the real-Chromium Playwright E2E test locally (installs Chromium once to `~/.cache/ms-playwright`; on Linux pass `-Dexec.args="install --with-deps chromium"` with root/`sudo` or provision Chromium's OS shared libraries separately):
 
 ```sh
 mvn -B -ntp -pl spring-boot-security-saml-demo-browser-e2e test-compile exec:java \
